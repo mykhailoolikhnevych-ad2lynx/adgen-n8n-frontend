@@ -499,6 +499,8 @@ export function MegatoolAutozalivBuilderPage() {
   const [fbBulk, setFbBulkRaw] = useState<FbSettings>(FB_DEFAULTS);
   // Every change goes through fitFbSettings, so a choice the objective / goal doesn't allow never sticks.
   const setFbBulk = (update: (b: FbSettings) => FbSettings) => setFbBulkRaw((b) => fitFbSettings(update(b)));
+  // Per-article special ad category; unset = the bulk value.
+  const [fbSpecial, setFbSpecial] = useState<Record<string, string>>({});
   const [fb, setFb] = useState<Record<string, FbState>>({});
   const [fbRunning, setFbRunning] = useState(false);
 
@@ -1302,6 +1304,17 @@ export function MegatoolAutozalivBuilderPage() {
     if (ts) url = url.replace(/([?&])ts=[^&#]*/, `$1ts=${ts}`);
     return url;
   };
+  const fbSpecialFor = (name: string) => fbSpecial[name] ?? fbBulk.special;
+  // Category can't change once FB has the campaign (created, running, or kept from a failed run).
+  const fbSpecialLocked = (name: string) => {
+    const r = fb[name];
+    return r?.status === 'done' || r?.status === 'running' || !!r?.partial?.campaignId;
+  };
+  // Bulk change = every article in one click; locked rows keep the category they were sent with.
+  const setFbSpecialAll = (v: string) => {
+    setFbSpecial(Object.fromEntries(groups.filter((g) => fbSpecialLocked(g.name)).map((g) => [g.name, fbSpecialFor(g.name)])));
+    setFbBulk((b) => ({ ...b, special: v }));
+  };
   const fbTextError = (ads: ReturnType<typeof nbAdsFor>) => {
     for (const ad of ads) {
       const h = ad.headline.trim().length;
@@ -1339,7 +1352,7 @@ export function MegatoolAutozalivBuilderPage() {
         const res = await callFb({
           action: 'launch', accountId: fbAccountId, pageId: fbPageId, pixelId: fbNeedsPixel ? fbPixel?.id : '',
           event: fbBulk.event, objective: fbBulk.objective, optimizationGoal: fbBulk.goal, bidStrategy: fbBulk.bidStrategy,
-          bidAmount: fbBulk.bidAmount, budgetMode: fbBulk.budgetMode, budget: fbBulk.budget, specialAdCategory: fbBulk.special,
+          bidAmount: fbBulk.bidAmount, budgetMode: fbBulk.budgetMode, budget: fbBulk.budget, specialAdCategory: fbSpecialFor(g.name),
           geo: binomFor(g).geo, startDate: fbBulk.startDate, status: fbBulk.status, campaignName: nbNameFor(g), link: fbLinkFor(g.name),
           ...(fbBulk.startDate === 'custom' ? { startTime: customStartToUnix(fbBulk.customStart) } : {}),
           ads: ads.map((ad) => ({
@@ -2395,7 +2408,7 @@ export function MegatoolAutozalivBuilderPage() {
               </label>
               <label className="flex items-center gap-1.5">
                 Special ad categories
-                <Select value={fbBulk.special} onChange={(v) => setFbBulk((b) => ({ ...b, special: v }))} options={FB_SPECIAL} labels={FB_SPECIAL_LABELS} />
+                <Select value={fbBulk.special} onChange={setFbSpecialAll} options={FB_SPECIAL} labels={FB_SPECIAL_LABELS} />
               </label>
               <label className="flex items-center gap-1.5">
                 Status
@@ -2442,6 +2455,7 @@ export function MegatoolAutozalivBuilderPage() {
                 <tr className="text-left text-[10px] font-bold uppercase text-gray-500 border-b border-slate-200">
                   <th className="px-2 py-2">article</th>
                   <th className="px-2 py-2">FB campaign / ad set name</th>
+                  <th className="px-2 py-2">special ad category</th>
                   <th className="px-2 py-2">ads</th>
                   <th className="px-2 py-2">ad URL (Binom, funnel = pixel)</th>
                   <th className="px-2 py-2">3️⃣ FB</th>
@@ -2459,6 +2473,9 @@ export function MegatoolAutozalivBuilderPage() {
                       <td className="px-2 py-1.5 max-w-[220px] truncate text-slate-800" title={g.name}>{trimArticle(g.name)}</td>
                       <td className="px-2 py-1.5 min-w-[320px]">
                         <Input value={nbNameFor(g)} disabled={locked || !!r?.partial?.campaignId} onChange={(e) => setNbNames((s) => ({ ...s, [g.name]: e.target.value }))} className="h-7 bg-white text-xs" />
+                      </td>
+                      <td className="px-2 py-1.5">
+                        <Select value={fbSpecialFor(g.name)} disabled={fbSpecialLocked(g.name)} onChange={(v) => setFbSpecial((s) => ({ ...s, [g.name]: v }))} options={FB_SPECIAL} labels={FB_SPECIAL_LABELS} />
                       </td>
                       <td className="px-2 py-1.5 text-xs text-slate-600 whitespace-nowrap">
                         <button type="button" onClick={() => setNbOpen(nbOpen === g.name ? null : g.name)} className="underline hover:no-underline">
@@ -2488,7 +2505,7 @@ export function MegatoolAutozalivBuilderPage() {
                     </tr>,
                     nbOpen === g.name && (
                       <tr key={g.name + '|ads'} className="border-b border-slate-200 bg-slate-50">
-                        <td colSpan={5} className="px-3 py-2 space-y-2">
+                        <td colSpan={6} className="px-3 py-2 space-y-2">
                           {ads.map((ad) => (
                             <div key={ad.key} className="flex gap-3 rounded border border-slate-200 bg-white p-2">
                               {ad.img && <img src={ad.img} loading="lazy" alt="" className="h-16 w-16 max-w-none rounded object-cover bg-slate-100" />}
