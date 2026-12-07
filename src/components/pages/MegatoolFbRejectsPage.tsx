@@ -18,7 +18,7 @@ type Account = {
 };
 type Reject = {
   ad_id: string; account_id: string; campaign_id: string | null; campaign: string | null; adset_id: string | null;
-  adset: string | null; ad_name: string | null; reason: string | null; state: string; new_creative: string | null;
+  adset: string | null; ad_name: string | null; reason: string | null; state: string; new_creative: string | null; leads: number | null;
   note: string | null; cleaned_by: string | null; found_at: string; swapped_at: string | null; updated_at: string;
 };
 
@@ -262,6 +262,7 @@ export function MegatoolFbRejectsPage() {
                 <th className="px-2 py-1">account</th>
                 <th className="px-2 py-1">campaign / ad set</th>
                 <th className="px-2 py-1">ad</th>
+                <th className="px-2 py-1 text-right" title="Lifetime leads (FB 'lead' action), refreshed by each scan while rejected">leads</th>
                 <th className="px-2 py-1">FB reason</th>
                 <th className="px-2 py-1">state</th>
                 <th className="px-2 py-1">note</th>
@@ -287,6 +288,7 @@ export function MegatoolFbRejectsPage() {
                       <a href={adsManager(r)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">{r.ad_name || r.ad_id}</a>
                       <div className="text-slate-400">{r.ad_id}</div>
                     </td>
+                    <td className="px-2 py-1 text-right tabular-nums">{r.leads ?? '—'}</td>
                     <td className="px-2 py-1 font-medium text-red-700">{r.reason}</td>
                     <td className="whitespace-nowrap px-2 py-1">
                       <span className={`rounded px-1.5 py-0.5 ${st.color}`} title={st.hint}>{st.label}</span>
@@ -308,7 +310,7 @@ export function MegatoolFbRejectsPage() {
                 );
               })}
               {!visible.length && (
-                <tr><td colSpan={9} className="px-2 py-3 text-slate-400">{ads ? (accounts.length ? 'Nothing here' : 'Add an ad account above') : 'Loading…'}</td></tr>
+                <tr><td colSpan={10} className="px-2 py-3 text-slate-400">{ads ? (accounts.length ? 'Nothing here' : 'Add an ad account above') : 'Loading…'}</td></tr>
               )}
             </tbody>
           </table>
