@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>%TITLE%</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#6b7684;--line:#e3e7ec;--grid:#eef1f4;--acc:#2f5d8a;--chip:#eef2f6;--hl:#fdf2e3;
+--s1:#2a78d6;--s2:#eb6834;--good:#0ca30c;--bad:#d03b3b;--warn:#b9770e}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1a2029;--ink:#e6ebf1;--mut:#94a0ad;--line:#2a323d;--grid:#232b36;--acc:#7fb0e0;--chip:#232b36;--hl:#3a2f1e;
+--s1:#3987e5;--s2:#d95926;--good:#0ca30c;--bad:#d03b3b;--warn:#f5b041}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding:20px 16px 60px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 10px}h3{font-size:14px;margin:0 0 6px}
+.mut{color:var(--mut)}.small{font-size:12px}.bar-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.seg button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;cursor:pointer;font:inherit}
+.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 0}.tabs button{border:0;background:none;color:var(--mut);padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}.pane{display:none}.pane.on{display:block}
+input[type=search]{padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;min-width:220px;max-width:100%}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.tile b{display:block;font-size:20px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto}
+.card.tbl{background:none;border:0;border-radius:0;padding:0;overflow:visible}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}@media(max-width:860px){.cols{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{cursor:pointer;white-space:nowrap;color:var(--mut);font-weight:600;position:sticky;top:0;z-index:2;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+td.nm{min-width:220px;max-width:380px}td.fl{min-width:180px}td.n,th.n{text-align:right;white-space:nowrap}
+tr.e5 td{background:var(--hl)}.neg{color:var(--bad)}.pos{color:var(--good)}.chip{display:inline-block;background:var(--chip);border-radius:4px;padding:1px 6px;margin:1px 2px;font-size:12px;white-space:normal}
+.c-red{color:var(--bad)}.c-orange{color:var(--warn)}.c-green{color:var(--good)}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mut);font-size:11px}.lg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-bottom:4px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;box-shadow:0 2px 8px #0003;display:none;z-index:9;color:var(--ink)}
+</style></head><body><div class="wrap">
+<h1>%TITLE%</h1><div class="mut">%SUB%</div>
+<div class="tiles" style="margin-top:14px">%TILES%</div>
+<div class="tabs" id="tabs"><button data-p="ov" class="on">Overview</button><button data-p="cp">Campaigns</button><button data-p="rj">Rejects</button><button data-p="dm">Domains</button></div>
+
+<div class="pane on" id="ov">
+<p class="mut small" id="ov_note">By day, cost = Binom cost (matches FB spend within ~0.5%).</p>
+<div class="cols" id="ov_daily">
+<div class="card"><h3>Profit by day</h3><div id="c_profit"></div></div>
+<div class="card"><h3>Spend and revenue by day</h3><div class="lg"><span><i style="background:var(--s1)"></i>Spend</span><span><i style="background:var(--s2)"></i>Revenue</span></div><div id="c_sr"></div></div>
+<div class="card"><h3>ROI by day, %</h3><div id="c_roi"></div></div>
+<div class="card"><h3>Leads by day</h3><div id="c_leads"></div></div>
+<div class="card"><h3>CPL by day, $</h3><div id="c_cpl"></div></div>
+<div class="card"><h3>event_5 by day, % of non-bot clicks</h3><div id="c_e5"></div></div>
+</div><div class="cols" id="ov_hourly" style="display:none">
+<div class="card"><h3>Non-bot clicks by hour</h3><div id="h_clicks"></div></div>
+<div class="card"><h3>Leads by hour</h3><div id="h_leads"></div></div>
+<div class="card"><h3>Revenue by hour, $</h3><div id="h_rev"></div></div>
+<div class="card"><h3>CR by hour, % (leads / non-bot clicks)</h3><div id="h_cr"></div></div>
+</div><div class="cols">
+<div class="card"><h3>Top 10 campaigns by profit</h3><div id="c_top"></div></div>
+<div class="card"><h3>Bottom 10 campaigns by profit</h3><div id="c_bot"></div></div>
+</div></div>
+
+<div class="pane" id="cp">
+<div class="bar-top"><div class="seg" id="seg"><button data-f="all" class="on">All</button><button data-f="e5">event_5 &gt; %E5%%</button><button data-f="loss">Loss</button><button data-f="win">Profit</button></div>
+<input type="search" id="q" placeholder="Search name or id"><span class="mut small" id="cnt"></span></div>
+<div class="card tbl"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="mut small">Cost = FB spend when Facebook returned it for every FB campaign of the Binom campaign (src FB), else Binom cost (BN).
+event_5 % = event_5 / non-bot clicks; rows above %E5%% are highlighted. event_5 loss = cost × event_5 share.</p>
+</div>
+
+<div class="pane" id="rj">
+<p class="mut small" id="rj_note"></p>
+<div class="tiles" id="rj_tiles"></div>
+<div class="card" style="margin-top:14px"><h3>Rejected ads by day (activity log)</h3><div id="c_rj"></div></div>
+<h2>By campaign (activity log)</h2><div class="card tbl" id="rj_camp"></div>
+</div>
+<div class="pane" id="dm">
+<p class="mut small">Domain = root domain of the Binom offer URL. A campaign's cost is split between its offers by clicks.</p>
+<div class="card tbl" id="dm_tbl"></div>
+</div>
+</div><div id="tip"></div>
+<script>
+const DATA=%DATA%, D=DATA.rows, H=DATA.hist, HR=DATA.hours||[], RJ=DATA.rj, E5=DATA.e5, P=DATA.period;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money=v=>v==null?"–":(v<0?"-":"")+"$"+Math.abs(v).toLocaleString("en",{maximumFractionDigits:Math.abs(v)<10?2:0});
+const num=v=>v==null?"–":v.toLocaleString("en",{maximumFractionDigits:2});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const tip=document.getElementById("tip");
+function showTip(e,h){tip.innerHTML=h;tip.style.display="block";const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+12,innerWidth-w-8)+"px";tip.style.top=(e.clientY+12)+"px"}
+function hideTip(){tip.style.display="none"}
+const dd=s=>s.slice(8,10)+"."+s.slice(5,7);
+function nice(mx){if(mx<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(mx))),f=mx/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+// one chart = one y scale. kind "bar" (single series, color per value) or "line" (1-2 series on the same unit)
+function chart(id,xs,series,o){const el=document.getElementById(id),W=el.clientWidth||520,Hh=190,L=48,R=8,T=8,B=22,iw=W-L-R,ih=Hh-T-B;
+ const all=series.flatMap(s=>s.v).filter(v=>v!=null);if(!all.length){el.innerHTML='<p class="mut small">No data</p>';return}
+ let mn=Math.min(0,...all),mx=Math.max(0,...all,o.ref||0);const st=nice((mx-mn)/4)||1;mn=Math.floor(mn/st)*st;mx=Math.ceil(mx/st)*st||st;
+ const y=v=>T+ih-(v-mn)/(mx-mn)*ih,bw=iw/xs.length,x=i=>L+bw*i+bw/2;let s=`<svg viewBox="0 0 ${W} ${Hh}" height="${Hh}">`;
+ for(let v=mn;v<=mx+1e-9;v+=st)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v==0?css("--mut"):css("--grid")}" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${o.ax(v)}</text>`;
+ xs.forEach((d,i)=>{if(xs.length<=16||i%2==0)s+=`<text x="${x(i)}" y="${Hh-6}" text-anchor="middle">${(o.xl||dd)(d)}</text>`});
+ if(o.ref!=null)s+=`<line x1="${L}" x2="${W-R}" y1="${y(o.ref)}" y2="${y(o.ref)}" stroke="${css("--bad")}" stroke-dasharray="4 3"/><text x="${W-R}" y="${y(o.ref)-4}" text-anchor="end">${o.refLabel}</text>`;
+ series.forEach(se=>{if(o.kind=="bar"){se.v.forEach((v,i)=>{if(v==null)return;const w=Math.max(bw-6,2),y0=y(0),y1=y(v),h=Math.abs(y0-y1),top=Math.min(y0,y1);
+   s+=`<path d="${barPath(L+bw*i+(bw-w)/2,top,w,h,v>=0)}" fill="${se.c(v)}"/>`})}
+  else{let d="";se.v.forEach((v,i)=>{if(v!=null)d+=(d?"L":"M")+x(i)+","+y(v)});s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="2"/>`;
+   se.v.forEach((v,i)=>{if(v!=null)s+=`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${se.c}" stroke="${css("--card")}" stroke-width="2"/>`})}});
+ xs.forEach((d,i)=>{s+=`<rect class="hit" data-i="${i}" x="${L+bw*i}" y="${T}" width="${bw}" height="${ih}" fill="transparent"/>`});
+ el.innerHTML=s+"</svg>";el.querySelectorAll(".hit").forEach(r=>{const i=+r.dataset.i;
+  r.onmousemove=e=>showTip(e,`<b>${o.xl?xs[i]:dd(xs[i])}</b><br>`+series.map(se=>`${se.n}: <b>${o.fmt(se.v[i])}</b>`).join("<br>")+(o.extra?o.extra(i):""));r.onmouseleave=hideTip})}
+function barPath(x,y,w,h,up){const r=Math.min(4,w/2,h);if(h<=0)return"";return up?`M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`
+ :`M${x},${y}V${y+h-r}Q${x},${y+h} ${x+r},${y+h}H${x+w-r}Q${x+w},${y+h} ${x+w},${y+h-r}V${y}Z`}
+function hbar(id,items,fmt,color){const el=document.getElementById(id);if(!items.length){el.innerHTML='<p class="mut small">No data</p>';return}
+ const mx=Math.max(...items.map(i=>Math.abs(i.v)))||1;
+ el.innerHTML=items.map((it,k)=>`<div class="hb" data-k="${k}" style="display:grid;grid-template-columns:minmax(0,1fr) 46% 80px;gap:8px;align-items:center;padding:3px 0;font-size:12px">
+ <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.n)}</span><span><span style="display:block;height:12px;border-radius:0 4px 4px 0;width:${Math.max(Math.abs(it.v)/mx*100,1)}%;background:${color(it.v)}"></span></span>
+ <span style="text-align:right">${fmt(it.v)}</span></div>`).join("");
+ el.querySelectorAll(".hb").forEach(r=>{const it=items[+r.dataset.k];r.onmousemove=e=>showTip(e,esc(it.tip||it.n)+"<br><b>"+fmt(it.v)+"</b>");r.onmouseleave=hideTip})}
+// ---- overview
+function drawOverview(){if(H.length<2){document.getElementById("ov_daily").style.display="none";
+  document.getElementById("ov_note").textContent=HR.length?"One-day report: traffic by hour (Kyiv time). Cost and profit are not shown by hour - Binom spreads the day's spend evenly over hours.":"One-day report: pick “Last 7 days” in the bot to see days.";
+  if(HR.length){document.getElementById("ov_hourly").style.display="";drawHourly()}}else{drawDaily()}drawTop()}
+function drawHourly(){const xs=HR.map(h=>h.hour),S1=css("--s1"),o={kind:"bar",xl:x=>x.slice(0,2)};
+ chart("h_clicks",xs,[{n:"Non-bot clicks",v:HR.map(h=>h.human),c:()=>S1}],{...o,fmt:num,ax:v=>v>=1000?(v/1000)+"k":v});
+ chart("h_leads",xs,[{n:"Leads",v:HR.map(h=>h.leads),c:()=>S1}],{...o,fmt:num,ax:v=>v>=1000?(v/1000)+"k":v});
+ chart("h_rev",xs,[{n:"Revenue",v:HR.map(h=>h.revenue),c:()=>S1}],{...o,fmt:money,ax:money});
+ chart("h_cr",xs,[{n:"CR",v:HR.map(h=>h.cr),c:S1}],{kind:"line",xl:o.xl,fmt:v=>v==null?"–":v.toFixed(2)+"%",ax:v=>(+v.toFixed(1))+"%"})}
+function drawDaily(){const xs=H.map(h=>h.date),G=css("--good"),Bd=css("--bad"),S1=css("--s1"),S2=css("--s2");
+ chart("c_profit",xs,[{n:"Profit",v:H.map(h=>h.profit),c:v=>v>=0?G:Bd}],{kind:"bar",fmt:money,ax:money,extra:i=>`<br>Spend ${money(H[i].cost)} · Revenue ${money(H[i].revenue)}`});
+ chart("c_sr",xs,[{n:"Spend",v:H.map(h=>h.cost),c:S1},{n:"Revenue",v:H.map(h=>h.revenue),c:S2}],{kind:"line",fmt:money,ax:money});
+ chart("c_roi",xs,[{n:"ROI",v:H.map(h=>h.roi),c:v=>v>=0?G:Bd}],{kind:"bar",fmt:v=>v==null?"–":v+"%",ax:v=>v+"%"});
+ chart("c_leads",xs,[{n:"Leads",v:H.map(h=>h.leads),c:()=>S1}],{kind:"bar",fmt:num,ax:v=>v>=1000?(v/1000)+"k":v});
+ chart("c_cpl",xs,[{n:"CPL",v:H.map(h=>h.cpl),c:S1}],{kind:"line",fmt:v=>v==null?"–":"$"+v.toFixed(3),ax:v=>"$"+(+v.toFixed(2))});
+ chart("c_e5",xs,[{n:"event_5",v:H.map(h=>h.e5_pct),c:S1}],{kind:"line",fmt:v=>v==null?"n/a":v.toFixed(2)+"%",ax:v=>(+v.toFixed(2))+"%",ref:E5,refLabel:E5+"% threshold"});
+}
+function drawTop(){const G=css("--good"),Bd=css("--bad");const byP=[...D].sort((a,b)=>b.profit-a.profit),it=r=>({n:r.id+" "+r.name,v:r.profit,tip:`${r.id} ${r.name}<br>Spend ${money(r.cost)} · ROI ${r.roi??"–"}%`});
+ hbar("c_top",byP.filter(r=>r.profit>0).slice(0,10).map(it),money,()=>G);hbar("c_bot",byP.filter(r=>r.profit<0).reverse().slice(0,10).map(it),money,()=>Bd)}
+// ---- campaigns table
+const C=[["id","ID",1],["name","Campaign"],["status","FB status"],["clicks","Clicks",1],["human","Non-bot",1],["leads","Leads",1],["cost","Cost",1],["cost_src","Src"],
+["revenue","Revenue",1],["profit","Profit",1],["roi","ROI %",1],["cpl","CPL",1],["e5","event_5",1],["e5_pct","event_5 %",1],["e5_loss","e5 loss",1],["budget","Budget",1],["flags","Flags"]];
+let sk="profit",sd=-1,flt="all";
+const hl=()=>flt=="all"||flt=="win";   // orange highlight only where it tells something (All, Profit)
+const fm=(k,v)=>v==null?"–":k=="flags"?v.map(f=>`<span class="chip ${f[0]=="orange"&&!hl()?"":"c-"+f[0]}">${esc(f[1])}</span>`).join(""):
+ ["cost","revenue","profit","cpl","e5_loss","budget"].includes(k)?(k=="profit"&&v>0?"+":"")+v.toLocaleString("en",{maximumFractionDigits:2})+"$":typeof v=="number"?v.toLocaleString("en"):esc(v);
+function draw(){const q=document.getElementById("q").value.toLowerCase();
+ let r=D.filter(x=>(!q||x.name.toLowerCase().includes(q)||String(x.id).includes(q))&&(flt=="all"||flt=="e5"&&x.e5_pct>E5||flt=="loss"&&x.profit<0||flt=="win"&&x.profit>0));
+ r.sort((a,b)=>{const x=a[sk],y=b[sk];return x==null?1:y==null?-1:(typeof x=="string"?x.localeCompare(y):x-y)*sd});
+ document.getElementById("hd").innerHTML=C.map(c=>`<th class="${c[2]?"n":""}" data-k="${c[0]}">${c[1]}${sk==c[0]?(sd>0?" ▲":" ▼"):""}</th>`).join("");
+ document.getElementById("tb").innerHTML=r.map(x=>`<tr class="${hl()&&x.e5_pct>E5?"e5":""}">`+C.map(c=>`<td class="${c[2]?"n":""} ${c[0]=="name"?"nm":c[0]=="flags"?"fl":""} ${c[0]=="profit"||c[0]=="roi"?(x[c[0]]<0?"neg":x[c[0]]>0?"pos":""):""}">${c[0]=="id"?x.id:fm(c[0],x[c[0]])}</td>`).join("")+"</tr>").join("");
+ document.getElementById("cnt").textContent=r.length+" of "+D.length+" campaigns";
+ document.querySelectorAll("#hd th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;sd=sk==k?-sd:-1;sk=k;draw()})}
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#seg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");flt=b.dataset.f;
+ [sk,sd]=({all:["profit",-1],e5:["e5_pct",-1],loss:["profit",1],win:["profit",-1]})[flt];draw()});
+document.getElementById("q").oninput=draw;
+// ---- rejects
+function table(el,cols,rows){el.innerHTML=`<table><thead><tr>${cols.map(c=>`<th class="${c[2]?"n":""}">${c[1]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]?"n":""}">${c[3]?c[3](r[c[0]],r):esc(r[c[0]])}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
+function drawRejects(){const xs=H.map(h=>h.date),cnt={};RJ.log.forEach(x=>cnt[x.date]=(cnt[x.date]||0)+1);
+ document.getElementById("rj_note").innerHTML="Activity log = every “→ Not Approved” change in the group's ad accounts (kept even when the ad was deleted later); it is loaded once a day, so today is not in it yet (the period counts end with yesterday)."+(RJ.error?` <span class="neg">Rejects data failed: ${esc(RJ.error)}</span>`:"");
+ 
+ document.getElementById("rj_tiles").innerHTML=[["Rejected in period",RJ.log.length],["Accounts",(RJ.accounts||[]).length]]
+  .map(t=>`<div class="tile"><span class="mut small">${t[0]}</span><b style="${typeof t[1]=="string"?"font-size:14px":""}">${esc(t[1])}</b></div>`).join("");
+ document.getElementById("c_rj").parentNode.style.display=xs.length<2?"none":"";chart("c_rj",xs,[{n:"Rejected ads",v:xs.map(d=>cnt[d]||0),c:()=>css("--s1")}],{kind:"bar",fmt:num,ax:v=>v});
+ const bc={};RJ.log.forEach(x=>{const k=x.campaign_id||"?";bc[k]=bc[k]||{campaign_id:k,campaign:x.campaign||"(no Binom traffic)",n:0,last:""};bc[k].n++;if(x.date>bc[k].last)bc[k].last=x.date});
+ table(document.getElementById("rj_camp"),[["campaign","Campaign (Binom name)"],["campaign_id","FB campaign id"],["n","Rejects",1],["last","Last reject",1]],Object.values(bc).sort((a,b)=>b.n-a.n));
+}
+// ---- domains
+function drawDomains(){const m=v=>v==null?"–":(v<0?"-":"")+Math.abs(v).toLocaleString("en",{maximumFractionDigits:2})+"$",pn=v=>v==null?"":v<0?"neg":v>0?"pos":"";
+ const el=document.getElementById("dm_tbl"),R=DATA.domains||[];if(!R.length){el.innerHTML='<p class="mut small">No data</p>';return}
+ table(el,[["domain","Domain"],["campaigns","Campaigns",1,v=>num(v)],["clicks","Clicks",1,v=>num(v)],["leads","Leads",1,v=>num(v)],["cost","Cost",1,m],["revenue","Revenue",1,m],
+  ["profit","Profit",1,v=>`<span class="${pn(v)}">${v>0?"+":""}${m(v)}</span>`],["roi","ROI %",1,v=>`<span class="${pn(v)}">${v==null?"–":v}</span>`],["cpl","CPL",1,m]],R)}
+// ---- tabs
+const drawn={};function show(p){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.p==p));document.querySelectorAll(".pane").forEach(x=>x.classList.toggle("on",x.id==p));
+ if(!drawn[p]){drawn[p]=1;({ov:drawOverview,cp:draw,rj:drawRejects,dm:drawDomains})[p]()}}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.p));show("ov");
+let rs;addEventListener("resize",()=>{clearTimeout(rs);rs=setTimeout(()=>{if(drawn.ov)drawOverview();if(drawn.rj)drawRejects()},200)});
+</script></body></html>

@@ -23,6 +23,8 @@ import { MegatoolAutozalivBuilderPage } from './pages/MegatoolAutozalivBuilderPa
 import { MegatoolParseAdheartPage } from './pages/MegatoolParseAdheartPage';
 import { MegatoolCompetitorSignalsPage } from './pages/MegatoolCompetitorSignalsPage';
 import { MegatoolFbRejectsPage } from './pages/MegatoolFbRejectsPage';
+import { MegatoolCompanyReportPage, callCompanyReport, type CheckResult } from './pages/MegatoolCompanyReportPage';
+import { getAuthEmail } from '@/lib/identity';
 import { TooltipProvider } from './ui/tooltip';
 import { getRole, hasRole, type Role } from '@/lib/roles';
 
@@ -31,13 +33,15 @@ type Page = 'creative-gen' | 'creative-edit' | 'keywords' | 'angles' | 'article'
 // MEGATOOL — single-tool mode. Each entry is a self-contained "megatool" page;
 // when megatool mode is ON we hide the regular pipeline nav and render the
 // active megatool here. Adding a second tool = append to this list.
-type MegatoolPage = 'fb-campaign-reader' | 'create-binom-offer' | 'create-nb-campaign' | 'nb-copier' | 'autozaliv-builder' | 'parse-adheart' | 'competitor-signals' | 'fb-rejects';
+type MegatoolPage = 'fb-campaign-reader' | 'create-binom-offer' | 'create-nb-campaign' | 'nb-copier' | 'autozaliv-builder' | 'parse-adheart' | 'competitor-signals' | 'fb-rejects' | 'company-report';
 const MEGATOOL_NAV: { value: MegatoolPage; label: string; adminOnly?: boolean }[] = [
   { value: 'fb-campaign-reader', label: 'FB Campaign Reader' },
   { value: 'nb-copier', label: 'Newsbreak Copier' },
   { value: 'autozaliv-builder', label: 'Autozaliv Builder' },
   // each user watches their own FB ad accounts: rejected ads -> 🌸 neutral flowers -> deleted once approved
   { value: 'fb-rejects', label: 'FB Rejects', adminOnly: true },
+  // Binom group report: visible only to users n8n maps to a group (not role-based)
+  { value: 'company-report', label: 'Company Report' },
   // admin-only: writes competitors and the parsed ads (Postgres / source spreadsheet)
   { value: 'parse-adheart', label: 'Parse Adheart', adminOnly: true },
   // admin-only test tab: article progression from the Adheart ads (read-only)
@@ -212,6 +216,20 @@ export default function MainApp() {
   }, []);
   const isAdmin = hasRole(role, 'admin');
 
+  // Company Report: shown only to users n8n maps to a Binom group (the map lives in n8n, not here).
+  const [companyReport, setCompanyReport] = useState<{ email: string; check: CheckResult } | null>(null);
+  useEffect(() => {
+    void getAuthEmail().then(async (id) => {
+      if (!id?.email) return;
+      try {
+        const check: CheckResult = await callCompanyReport({ action: 'check', email: id.email });
+        if (check.group) setCompanyReport({ email: id.email, check });
+      } catch {
+        // webhook missing / down: the tab just stays hidden
+      }
+    });
+  }, []);
+
   const NAV_ITEMS = isAdmin ? [...BASE_NAV, ...ADMIN_NAV] : BASE_NAV;
 
   // The shared prompt library used to be re-fetched by ImageGenSettings on every
@@ -306,7 +324,7 @@ export default function MainApp() {
             <nav className="flex items-center gap-1">
               {megatool ? (
                 <>
-                  {MEGATOOL_NAV.filter((item) => isAdmin || !item.adminOnly).map((item) => {
+                  {MEGATOOL_NAV.filter((item) => (isAdmin || !item.adminOnly) && (item.value !== 'company-report' || companyReport)).map((item) => {
                     const isActive = megatoolPage === item.value;
                     const button = (
                       <button
@@ -522,6 +540,11 @@ export default function MainApp() {
           {isAdmin && (
             <KeepAlive active={megatool && !overlayPage && megatoolPage === 'fb-rejects'}>
               <MegatoolFbRejectsPage />
+            </KeepAlive>
+          )}
+          {companyReport && (
+            <KeepAlive active={megatool && !overlayPage && megatoolPage === 'company-report'}>
+              <MegatoolCompanyReportPage email={companyReport.email} initial={companyReport.check} />
             </KeepAlive>
           )}
           <KeepAlive active={megatool && !overlayPage && megatoolPage === 'parse-adheart'}>
