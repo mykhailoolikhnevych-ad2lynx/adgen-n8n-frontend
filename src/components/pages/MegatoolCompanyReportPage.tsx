@@ -12,7 +12,7 @@ import { buildReportHtml, reportFileName, type Period, type Report } from '@/lib
 const WEBHOOK = import.meta.env.PUBLIC_WEBHOOK_COMPANY_REPORT_URL as string | undefined;
 const ENV = 'PUBLIC_WEBHOOK_COMPANY_REPORT_URL';
 const MOCK = import.meta.env.DEV && !WEBHOOK; // local dev without the webhook: fake n8n (see mockCall)
-const POLL_MS = 5_000;
+const POLL_MS = 30_000; // each check is one n8n execution: keep it rare (a report takes minutes)
 const POLL_MAX_MS = 10 * 60_000;
 
 const PERIODS: { value: Period; label: string }[] = [
